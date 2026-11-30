@@ -1,16 +1,36 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, PlainTextResponse
 from ytmusicapi import YTMusic
 
-app = FastAPI(title="AURA YouTube Music API")
+app = FastAPI(title="AURA YouTube Music API", docs_url=None, redoc_url=None)
 
-# Allow requests from any frontend or Cloudflare Worker
+# Only allow requests from your GitHub Pages site and Google Sites embed
+ALLOWED_ORIGINS = [
+    "https://github.io",
+    "https://google.com",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def protect_and_noindex(request: Request, call_next):
+    # Block requests coming from unauthorized websites
+    origin = request.headers.get("origin")
+    if origin and origin not in ALLOWED_ORIGINS:
+        return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+
+    response = await call_next(request)
+    # Tell search engines never to index this Render server
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
 
 ytmusic = YTMusic()
 
@@ -43,9 +63,14 @@ def format_track(item: dict) -> dict:
     }
 
 
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots():
+    return "User-agent: *\nDisallow: /"
+
+
 @app.get("/")
 def health_check():
-    return {"status": "AURA YouTube Music API is running"}
+    return {"status": "ok"}
 
 
 @app.get("/trending")
