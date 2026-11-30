@@ -8,7 +8,7 @@ app = FastAPI(title="AURA YouTube Music API", docs_url=None, redoc_url=None)
 # Only allow requests from your GitHub Pages site and Google Sites embed
 ALLOWED_ORIGINS = [
     "https://github.io",
-    "https://google.com",
+    "https://sites.google.com",
 ]
 
 app.add_middleware(
