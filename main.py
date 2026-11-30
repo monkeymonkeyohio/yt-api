@@ -1,3 +1,4 @@
+import re
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -5,15 +6,13 @@ from ytmusicapi import YTMusic
 
 app = FastAPI(title="AURA YouTube Music API", docs_url=None, redoc_url=None)
 
-# Only allow requests from your GitHub Pages site and Google Sites embed
-ALLOWED_ORIGINS = [
-    "https://github.io",
-    "https://sites.google.com",
-]
+# Only allow requests from your GitHub Pages site, Google Sites, and Google Sites embeds
+ORIGIN_REGEX = r"^https://(monkeymonkeyohio\.github\.io|sites\.google\.com|[a-zA-Z0-9-]+\.googleusercontent\.com)$"
+origin_pattern = re.compile(ORIGIN_REGEX)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=ORIGIN_REGEX,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
@@ -23,7 +22,7 @@ app.add_middleware(
 async def protect_and_noindex(request: Request, call_next):
     # Block requests coming from unauthorized websites
     origin = request.headers.get("origin")
-    if origin and origin not in ALLOWED_ORIGINS:
+    if origin and not origin_pattern.match(origin):
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
     response = await call_next(request)
