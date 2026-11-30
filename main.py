@@ -7,7 +7,7 @@ from ytmusicapi import YTMusic
 app = FastAPI(title="AURA YouTube Music API", docs_url=None, redoc_url=None)
 
 # Only allow requests from your GitHub Pages site, Google Sites, and Google Sites embeds
-ORIGIN_REGEX = r"^https://(monkeymonkeyohio\.github\.io|sites\.google\.com|[a-zA-Z0-9-]+\.googleusercontent\.com)$"
+ORIGIN_REGEX = r"^https://([a-zA-Z0-9-]+\.)*pages\.dev$"
 origin_pattern = re.compile(ORIGIN_REGEX)
 
 app.add_middleware(
